@@ -355,9 +355,11 @@ async function resizeImage(file, maxWidth, maxHeight) {
             };
 
             // Prefer an EXIF-aware decode so canvas pixels are upright.
-            // Fall back to the HTMLImageElement if the option is unsupported.
+            // Pass the HTMLImageElement, not the File: WebKit's
+            // createImageBitmap(blob) can succeed and still drop Orientation
+            // (https://bugs.webkit.org/show_bug.cgi?id=237895).
             if (typeof createImageBitmap === 'function') {
-                createImageBitmap(file, { imageOrientation: 'from-image' })
+                createImageBitmap(img, { imageOrientation: 'from-image' })
                     .then((bitmap) => {
                         drawResized(bitmap, bitmap.width, bitmap.height);
                     })
