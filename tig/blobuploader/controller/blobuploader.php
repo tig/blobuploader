@@ -370,6 +370,7 @@ class blobuploader
             }
 
             $imagick->readImage($file_to_upload['tmp_name']);
+            $this->imageProcessor->applyExifOrientation($imagick);
         } catch (\ImagickException $e) {
             $error = 'Invalid image file: ' . htmlspecialchars($file_to_upload['name']) . ' (' . $e->getMessage() . ')';
             $this->endPerfLog('processSingleFileLocal', $error);

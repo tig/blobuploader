@@ -4,6 +4,47 @@ namespace tig\blobuploader\helpers;
 
 class ImageProcessor
 {
+    /**
+     * Rotate/flip pixels to match EXIF Orientation, then reset the tag to
+     * top-left so a later viewer cannot apply the same turn twice.
+     *
+     * php-imagick 3.7 (prod) provides autoOrient(). Older builds fall back
+     * to getImageOrientation() plus rotate/flip.
+     */
+    public function applyExifOrientation($imagick)
+    {
+        if (method_exists($imagick, 'autoOrient')) {
+            $imagick->autoOrient();
+            return;
+        }
+
+        switch ($imagick->getImageOrientation()) {
+            case \Imagick::ORIENTATION_TOPRIGHT:
+                $imagick->flopImage();
+                break;
+            case \Imagick::ORIENTATION_BOTTOMRIGHT:
+                $imagick->rotateImage('#000', 180);
+                break;
+            case \Imagick::ORIENTATION_BOTTOMLEFT:
+                $imagick->flipImage();
+                break;
+            case \Imagick::ORIENTATION_LEFTTOP:
+                $imagick->transposeImage();
+                break;
+            case \Imagick::ORIENTATION_RIGHTTOP:
+                $imagick->rotateImage('#000', 90);
+                break;
+            case \Imagick::ORIENTATION_RIGHTBOTTOM:
+                $imagick->transverseImage();
+                break;
+            case \Imagick::ORIENTATION_LEFTBOTTOM:
+                $imagick->rotateImage('#000', -90);
+                break;
+        }
+
+        $imagick->setImageOrientation(\Imagick::ORIENTATION_TOPLEFT);
+    }
+
     public function handleGifProcessing($imagick, $sizes, $outputDir, $baseName)
     {
         $frameCount = $imagick->getNumberImages();
